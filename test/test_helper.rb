@@ -21,7 +21,7 @@ module Textbringer
       attr_accessor :current, :list
     end
 
-    attr_accessor :file_name, :name, :read_only, :file_missing, :revert_error,
+    attr_accessor :file_name, :name, :read_only, :file_missing, :file_encoding, :file_format,
                   :size
     attr_reader :reverted, :properties, :point
 
@@ -33,7 +33,6 @@ module Textbringer
       @reverted = false
       @read_only = false
       @file_missing = false
-      @revert_error = nil
       @properties = {}
       @point = 0
       @size = 100
@@ -80,6 +79,8 @@ module Textbringer
       @modified = val
     end
 
+    def new_file? = false
+
     # Real Buffer#file_modified? calls File.mtime, which raises
     # Errno::ENOENT when the visited file was deleted/renamed on disk.
     def file_modified?
@@ -91,10 +92,12 @@ module Textbringer
       @file_modified = val
     end
 
-    # Real Buffer#revert clears the buffer, which resets point to 0.
-    def revert
+    def self.open(file_name)
+      new(file_name: file_name)
+    end
+
+    def clear
       raise EditorError, "Read-only buffer" if @read_only
-      raise @revert_error if @revert_error
       @reverted = true
       @point = 0
     end

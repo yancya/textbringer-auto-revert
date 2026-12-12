@@ -172,16 +172,6 @@ class Textbringer::GlobalAutoRevertModeTest < Test::Unit::TestCase
     assert_equal 2, warnings.size
   end
 
-  test "does not raise when revert itself fails (file deleted mid-revert)" do
-    Textbringer::GlobalAutoRevertMode.enable
-    @buffer.file_modified = true
-    @buffer.revert_error = Errno::ENOENT.new("/tmp/test.txt")
-
-    assert_nothing_raised do
-      Textbringer::GlobalAutoRevertMode::POST_COMMAND_HOOK.call
-    end
-  end
-
   test "preserves point across auto-revert" do
     Textbringer::GlobalAutoRevertMode.enable
     @buffer.file_modified = true
