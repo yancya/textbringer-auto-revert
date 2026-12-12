@@ -6,6 +6,31 @@ module Textbringer
   CONFIG[:auto_revert_verbose] ||= true
   CONFIG[:auto_revert_interval] ||= 5
 
+  module AutoRevertFileChanges
+    # save_buffer uses the same predicate, potentially before our first scan.
+    def file_modified?
+      super || (GlobalAutoRevertMode.enabled? && new_file? &&
+                @file_mtime.nil? && !file_name.nil? && File.file?(file_name))
+    end
+
+    # Buffer#revert clears text, marks and undo before opening the file.
+    # Load into an unregistered buffer first. A freshly opened Buffer has
+    # its gap at zero, just like the destination after clear. Transfer the
+    # decoded bytes and matching mtime together without reopening the path.
+    def auto_revert_from_disk
+      loaded = Buffer.open(file_name)
+      clear
+      @contents = loaded.instance_variable_get(:@contents)
+      self.file_encoding = loaded.file_encoding
+      self.file_format = loaded.file_format
+      @file_mtime = loaded.instance_variable_get(:@file_mtime)
+      @new_file = false
+      self.modified = false
+    end
+  end
+
+  Buffer.prepend(AutoRevertFileChanges)
+
   class GlobalAutoRevertMode < GlobalMinorMode
     # Check one buffer and revert it if the file changed on disk.
     # Shared by the post-command hook and the idle timer, and must never
@@ -25,9 +50,9 @@ module Textbringer
       if !buffer.modified?
         saved_point = buffer.point
         if buffer.read_only?
-          buffer.read_only_edit { buffer.revert }
+          buffer.read_only_edit { buffer.auto_revert_from_disk }
         else
-          buffer.revert
+          buffer.auto_revert_from_disk
         end
         restore_point(buffer, saved_point)
         buffer[:auto_revert_warned] = false

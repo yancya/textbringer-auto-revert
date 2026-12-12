@@ -10,3 +10,8 @@ Rake::TestTask.new(:test) do |t|
 end
 
 task default: :test
+
+# Run real Textbringer in a separate process from the mock-based tests.
+task :test do
+  ruby "-Ilib", "test/real_buffer.rb"
+end
